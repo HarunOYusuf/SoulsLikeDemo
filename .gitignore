@@ -1,9 +1,10 @@
-# Unreal generated — regenerable, never commit
+# Unreal generated ï¿½ regenerable, never commit
 Binaries/
 Build/
 DerivedDataCache/
 Intermediate/
 Saved/
+Content/Characters/Animations/
 
 # IDE
 .vs/
