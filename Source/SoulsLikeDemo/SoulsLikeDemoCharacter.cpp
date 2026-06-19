@@ -13,6 +13,8 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "LockOnComponent.h"
+#include "HealthComponent.h"
+#include "StaminaComponent.h"
 #include "SoulsLikeDemo.h"
 
 ASoulsLikeDemoCharacter::ASoulsLikeDemoCharacter()
@@ -20,12 +22,10 @@ ASoulsLikeDemoCharacter::ASoulsLikeDemoCharacter()
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 
-	// Don't rotate when the controller rotates. Let that just affect the camera.
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationRoll = false;
 
-	// Configure character movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 500.0f, 0.0f);
 
@@ -36,19 +36,19 @@ ASoulsLikeDemoCharacter::ASoulsLikeDemoCharacter()
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 
-	// Create a camera boom (pulls in towards the player if there is a collision)
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
 	CameraBoom->TargetArmLength = 400.0f;
 	CameraBoom->bUsePawnControlRotation = true;
 
-	// Create a follow camera
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
-	// Create the lock-on component
+	// Gameplay components
 	LockOnComponent = CreateDefaultSubobject<ULockOnComponent>(TEXT("LockOnComponent"));
+	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+	StaminaComponent = CreateDefaultSubobject<UStaminaComponent>(TEXT("StaminaComponent"));
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
@@ -56,7 +56,6 @@ ASoulsLikeDemoCharacter::ASoulsLikeDemoCharacter()
 
 void ASoulsLikeDemoCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
-	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
 
 		// Jumping
@@ -130,7 +129,6 @@ void ASoulsLikeDemoCharacter::DoJumpEnd()
 
 void ASoulsLikeDemoCharacter::Dodge()
 {
-	// Only roll when grounded and not already mid-dodge
 	if (bIsDodging || !GetCharacterMovement()->IsMovingOnGround())
 	{
 		return;
@@ -142,13 +140,25 @@ void ASoulsLikeDemoCharacter::Dodge()
 		return;
 	}
 
+	// Low/empty stamina -> slow, vulnerable stumble (no i-frames later). Otherwise a clean roll.
+	const bool bExhaustedRoll = !StaminaComponent || StaminaComponent->CurrentStamina < ExhaustedStaminaThreshold;
+	bRollHasIFrames = !bExhaustedRoll;
+
+	const float PlayRate = bExhaustedRoll ? ExhaustedDodgePlayRate : DodgePlayRate;
+
 	bIsDodging = true;
 
-	const float Duration = PlayAnimMontage(MontageToPlay, DodgePlayRate);
+	const float Duration = PlayAnimMontage(MontageToPlay, PlayRate);
 	if (Duration <= 0.f)
 	{
 		bIsDodging = false;
 		return;
+	}
+
+	// Spend stamina (clamps at 0, so a stumble at empty just stays empty)
+	if (StaminaComponent)
+	{
+		StaminaComponent->ConsumeStamina(DodgeStaminaCost);
 	}
 
 	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
@@ -170,7 +180,7 @@ UAnimMontage* ASoulsLikeDemoCharacter::SelectDodgeMontage() const
 
 	if (Acceleration.IsNearlyZero())
 	{
-		return DodgeBackMontage; // no input -> backstep
+		return DodgeBackMontage;
 	}
 
 	const FVector Dir = Acceleration.GetSafeNormal();

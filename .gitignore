@@ -5,6 +5,9 @@ DerivedDataCache/
 Intermediate/
 Saved/
 Content/Characters/Animations/
+Content/DARK_C_KNIGHT
+Content/NAKED_SINGULARITY
+Content/EssentialAnimation
 
 # IDE
 .vs/
@@ -16,3 +19,4 @@ Content/Characters/Animations/
 # OS
 .DS_Store
 Thumbs.db
+EssentialSwordShield.png

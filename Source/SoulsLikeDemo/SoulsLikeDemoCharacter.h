@@ -9,6 +9,8 @@ class UCameraComponent;
 class UInputAction;
 class UAnimMontage;
 class ULockOnComponent;
+class UHealthComponent;
+class UStaminaComponent;
 struct FInputActionValue;
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 /**
@@ -28,6 +30,12 @@ class ASoulsLikeDemoCharacter : public ACharacter
 	/** Lock-on system */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	ULockOnComponent* LockOnComponent;
+	/** Health */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UHealthComponent* HealthComponent;
+	/** Stamina */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UStaminaComponent* StaminaComponent;
 
 protected:
 	/** Jump Input Action */
@@ -61,6 +69,17 @@ protected:
 	/** Speed multiplier for the roll montage (tune in Blueprint) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
 	float DodgePlayRate = 1.0f;
+	/** Stamina spent per roll */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	float DodgeStaminaCost = 10.f;
+
+	/** Below this stamina, rolls become a slow, vulnerable stumble */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	float ExhaustedStaminaThreshold = 10.f;
+
+	/** Play rate for the exhausted stumble (slower than a normal roll) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	float ExhaustedDodgePlayRate = 0.6f;
 
 public:
 	/** Constructor */
@@ -95,10 +114,16 @@ public:
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 	/** Returns LockOnComponent subobject **/
 	FORCEINLINE ULockOnComponent* GetLockOnComponent() const { return LockOnComponent; }
+	/** Returns HealthComponent subobject **/
+	FORCEINLINE UHealthComponent* GetHealthComponent() const { return HealthComponent; }
+	/** Returns StaminaComponent subobject **/
+	FORCEINLINE UStaminaComponent* GetStaminaComponent() const { return StaminaComponent; }
 
 private:
 	/** True while a dodge montage is playing */
 	bool bIsDodging = false;
+	/** False during an exhausted stumble — the roll that won't grant i-frames once they're wired */
+	bool bRollHasIFrames = true;
 	/** Picks the directional dodge montage based on current input relative to facing */
 	UAnimMontage* SelectDodgeMontage() const;
 	/** Clears the dodge state when the montage finishes */
