@@ -1,13 +1,12 @@
-# Unreal generated � regenerable, never commit
+# Unreal generated — regenerable, never commit
 Binaries/
 Build/
 DerivedDataCache/
 Intermediate/
 Saved/
-Content/Characters/Animations/
-Content/DARK_C_KNIGHT
-Content/NAKED_SINGULARITY
-Content/EssentialAnimation
+
+# All assets — too large for GitHub, only code matters
+Content/
 
 # IDE
 .vs/

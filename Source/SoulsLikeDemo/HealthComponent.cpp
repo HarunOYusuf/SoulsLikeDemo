@@ -1,4 +1,5 @@
 #include "HealthComponent.h"
+#include "Engine/Engine.h"
 
 UHealthComponent::UHealthComponent()
 {
@@ -19,7 +20,7 @@ void UHealthComponent::BeginPlay()
 void UHealthComponent::HandleTakeAnyDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType,
 	AController* InstigatedBy, AActor* DamageCauser)
 {
-	if (Damage <= 0.f || bIsDead)
+	if (Damage <= 0.f || bIsDead || bIsInvulnerable)
 	{
 		return;
 	}

@@ -2,7 +2,7 @@
 
 UStaminaComponent::UStaminaComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true; // needed for regen
+	PrimaryComponentTick.bCanEverTick = true;
 }
 
 void UStaminaComponent::BeginPlay()
@@ -17,8 +17,8 @@ void UStaminaComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 	TimeSinceLastUse += DeltaTime;
 
-	// Wait out the delay, and stop once full
-	if (TimeSinceLastUse < RegenDelay || CurrentStamina >= MaxStamina)
+	// Don't regen if paused (e.g. guarding) or if still in the delay window
+	if (bRegenPaused || TimeSinceLastUse < RegenDelay || CurrentStamina >= MaxStamina)
 	{
 		return;
 	}
@@ -31,11 +31,16 @@ bool UStaminaComponent::ConsumeStamina(float Amount)
 {
 	if (CurrentStamina <= 0.f)
 	{
-		return false; // exhausted — can't act
+		return false;
 	}
 
 	CurrentStamina = FMath::Max(CurrentStamina - Amount, 0.f);
-	TimeSinceLastUse = 0.f; // reset the regen delay
+	TimeSinceLastUse = 0.f;
 	OnStaminaChanged.Broadcast(CurrentStamina, MaxStamina);
 	return true;
+}
+
+void UStaminaComponent::SetRegenPaused(bool bPaused)
+{
+	bRegenPaused = bPaused;
 }

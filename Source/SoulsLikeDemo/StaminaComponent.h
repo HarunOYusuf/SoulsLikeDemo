@@ -10,6 +10,7 @@ UCLASS(ClassGroup = (Combat), meta = (BlueprintSpawnableComponent))
 class SOULSLIKEDEMO_API UStaminaComponent : public UActorComponent
 {
 	GENERATED_BODY()
+
 public:
 	UStaminaComponent();
 
@@ -40,10 +41,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Stamina")
 	float GetStaminaPercent() const { return MaxStamina > 0.f ? CurrentStamina / MaxStamina : 0.f; }
 
+	/** Pause or resume stamina regeneration (e.g. while guarding) */
+	UFUNCTION(BlueprintCallable, Category = "Stamina")
+	void SetRegenPaused(bool bPaused);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
 	float TimeSinceLastUse = 0.f;
+	bool bRegenPaused = false;
 };
